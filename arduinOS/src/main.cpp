@@ -1,10 +1,45 @@
 #include <Arduino.h>
 
 // TODO: change return types of functions to error codes that tell the user what has gone wrong
+// maybe take some inspiration from how sdl does it things with a function that says get_last_error but idk maybe it takes to much space on this limited system
 
-void command_line_execution(char* command_line_input) {
+#define MAX_COMMAND_INPUT_LENGTH 128
+
+struct command_input_s {
+  int command_line_input[MAX_COMMAND_INPUT_LENGTH]; // This is just a big buffer for collecting the user command line input
+  uint8_t array_size = 0;
+};
+
+void command_line_execution(int command_line_input) { // This will go inside it's own header and has mutliple pipelined stages for its execution
   // This function does not return anything it just looks at the command line input and delegates that 
   // to the correct function
+
+  command_input_s* command_input = nullptr;
+
+  Serial.print(command_line_input);
+  Serial.print("< Ascii int code, Ascii rep > ");
+  Serial.print((char)command_line_input);
+  Serial.println();
+
+  if (command_line_input == 10) {
+    Serial.println("Enter has entered the chat!");
+  } else if (command_line_input == 33) {
+    Serial.println("I am going to try and dump everything that is in the current buffer that we are keeping track of!");
+
+    for (size_t i = 0; i < command_input->array_size; i++) {
+      Serial.print((char)command_input->command_line_input[i]);
+    }
+
+    Serial.println();
+
+  } else {
+    command_input->command_line_input[command_input->array_size] = command_line_input;
+    command_input->array_size += 1;
+  }
+
+  // In this function I need to grab the characters that are parsed into this function
+  // When a newline is passed the command is perceived as done and therefore we are going to execute
+
 } // Check if this is not better as a singleton class...
 
 struct File {
@@ -22,7 +57,7 @@ class FileSystem {
     uint16_t* get_available_storage(); // Calculates the amount of unset bytes in the filesystem and returns the size in BYTES
   private:
     static File file_alloc_table[10]; // There could only be 10 files max and therefore this is an array of 10 items
-};
+}; // Is probably going to be a singleton 
 
 // Variables that should be implemented
 // CHAR (1 byte)
@@ -111,9 +146,13 @@ class StackManagementUnit {
 };
 
 void setup(void) {
-  // Setup operating system
+  Serial.begin(115200);
 }
 
 void loop(void) {
   // Setup loop for operating system
+  while (Serial.available()) {
+    // command_line_execution(Serial.readString());
+    command_line_execution(Serial.read());
+  }
 }
