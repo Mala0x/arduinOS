@@ -7,14 +7,14 @@
 
 struct command_input_s {
   int command_line_input[MAX_COMMAND_INPUT_LENGTH]; // This is just a big buffer for collecting the user command line input
-  uint8_t array_size = 0;
+  uint8_t array_size;
 };
 
 void command_line_execution(int command_line_input) { // This will go inside it's own header and has mutliple pipelined stages for its execution
   // This function does not return anything it just looks at the command line input and delegates that 
   // to the correct function
 
-  command_input_s* command_input = nullptr;
+  static command_input_s command_input = { {0}, 0};
 
   Serial.print(command_line_input);
   Serial.print("< Ascii int code, Ascii rep > ");
@@ -26,15 +26,35 @@ void command_line_execution(int command_line_input) { // This will go inside it'
   } else if (command_line_input == 33) {
     Serial.println("I am going to try and dump everything that is in the current buffer that we are keeping track of!");
 
-    for (size_t i = 0; i < command_input->array_size; i++) {
-      Serial.print((char)command_input->command_line_input[i]);
+    for (size_t i = 0; i < command_input.array_size; i++) {
+      Serial.print((char)command_input.command_line_input[i]);
+
+      if (command_input.command_line_input[i] == 32) {
+        Serial.print("Space found at spot: ");
+        Serial.println(i);
+      }
+      // TODO: we should grab another counter for what actual arg is there
+      // arg0 is the command, arg1 is arg0 etc etc
     }
 
     Serial.println();
+    Serial.println("These are the args found in the buffer!");
+    command_input.array_size = 0; // Reset the buffer so that the user can again type something new and overrite what was in the buffer
 
+  } else if (command_line_input == 63) {
+    Serial.println((uint8_t)command_input.array_size);
+  } else if (command_line_input == 8) {
+    if (command_input.array_size != 0) {
+      command_input.array_size -= 1;
+    }
   } else {
-    command_input->command_line_input[command_input->array_size] = command_line_input;
-    command_input->array_size += 1;
+    if ((command_line_input >= 97 && command_line_input <= 122) || command_line_input == 32) {
+      Serial.println("This is a lowercase normal character we need to add to the array!");
+      if (command_input.array_size < MAX_COMMAND_INPUT_LENGTH) { // This is here for guarding the character buffer because there is no reason to input more then 128 characters
+        command_input.command_line_input[command_input.array_size] = command_line_input;
+        command_input.array_size += 1;
+      }
+    }
   }
 
   // In this function I need to grab the characters that are parsed into this function
